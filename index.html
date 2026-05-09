@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NetSnake: Binary to Decimal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Fira Code', monospace;
+            background-color: #0f172a; /* Tailwind slate-900 */
+            color: #e2e8f0; /* Tailwind slate-200 */
+            touch-action: none; /* Prevent scrolling on touch */
+            overflow: hidden;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            aspect-ratio: 1 / 1;
+            margin: 0 auto;
+        }
+
+        canvas {
+            background-color: #1e293b; /* Tailwind slate-800 */
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.85);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 0.5rem;
+            text-align: center;
+            padding: 2rem;
+            z-index: 10;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .btn {
+            background-color: #10b981; /* Tailwind emerald-500 */
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.375rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            border: none;
+            outline: none;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .btn:hover {
+            background-color: #059669; /* Tailwind emerald-600 */
+        }
+        
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .dpad-btn {
+            background-color: #334155;
+            color: white;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 1.5rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 60px;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .dpad-btn:active {
+            background-color: #475569;
+        }
+
+        /* Bit hints styling */
+        .bit-hint span {
+            display: inline-block;
+            width: 1.2ch;
+            text-align: center;
+            font-size: 0.75rem;
+            color: #64748b;
+        }
+        .binary-display {
+            letter-spacing: 0.2ch;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="w-full max-w-[600px] mb-4 flex justify-between items-end">
+        <div>
+            <div class="text-sm text-slate-400 mb-2">Target Binary:</div>
+            <!-- Visual aid for networking students -->
+            <div class="flex gap-1 sm:gap-2">
+                <div class="flex flex-col items-center w-4 sm:w-6">
+                    <span class="text-[0.65rem] sm:text-xs text-slate-500">128</span>
+                    <span class="bit-val text-2xl sm:text-3xl font-bold text-emerald-400">0</span>
+                </div>
+                <div class="flex flex-col items-center w-4 sm:w-6">
+                    <span class="text-[0.65rem] sm:text-xs text-slate-500">64</span>
+                    <span class="bit-val text-2xl sm:text-3xl font-bold text-emerald-400">0</span>
+                </div>
+                <div class="flex flex-col items-center w-4 sm:w-6">
+                    <span class="text-[0.65rem] sm:text-xs text-slate-500">32</span>
+                    <span class="bit-val text-2xl sm:text-3xl font-bold text-emerald-400">0</span>
+                </div>
+                <div class="flex flex-col items-center w-4 sm:w-6">
+                    <span class="text-[0.65rem] sm:text-xs text-slate-500">16</span>
+                    <span class="bit-val text-2xl sm:text-3xl font-bold text-emerald-400">0</span>
+                </div>
+                <div class="flex flex-col items-center w-4 sm:w-6">
+                    <span class="text-[0.65rem] sm:text-xs text-slate-500">8</span>
+                    <span class="bit-val text-2xl sm:text-3xl font-bold text-emerald-400">0</span>
+                </div>
+                <div class="flex flex-col items-center w-4 sm:w-6">
+                    <span class="text-[0.65rem] sm:text-xs text-slate-500">4</span>
+                    <span class="bit-val text-2xl sm:text-3xl font-bold text-emerald-400">0</span>
+                </div>
+                <div class="flex flex-col items-center w-4 sm:w-6">
+                    <span class="text-[0.65rem] sm:text-xs text-slate-500">2</span>
+                    <span class="bit-val text-2xl sm:text-3xl font-bold text-emerald-400">0</span>
+                </div>
+                <div class="flex flex-col items-center w-4 sm:w-6">
+                    <span class="text-[0.65rem] sm:text-xs text-slate-500">1</span>
+                    <span class="bit-val text-2xl sm:text-3xl font-bold text-emerald-400">0</span>
+                </div>
+            </div>
+        </div>
+        <div class="text-right">
+            <div class="text-sm text-slate-400">Score</div>
+            <div id="score" class="text-2xl md:text-3xl font-bold text-white">0</div>
+        </div>
+    </div>
+
+    <div id="game-container">
+        <canvas id="gameCanvas" width="600" height="600"></canvas>
+        
+        <!-- Start Screen -->
+        <div id="start-screen" class="overlay">
+            <h1 class="text-3xl font-bold text-emerald-400 mb-2">NetSnake</h1>
+            <p class="text-slate-300 mb-6 text-sm">Convert the 8-bit binary string to decimal. Eat the correct decimal value to grow!</p>
+            <p class="text-slate-400 text-xs mb-8">Use Arrow Keys or Swipe to move.</p>
+            <button id="start-btn" class="btn">Start Game</button>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="game-over-screen" class="overlay hidden">
+            <h2 class="text-3xl font-bold text-rose-500 mb-2">Game Over!</h2>
+            <p id="game-over-reason" class="text-slate-200 mb-4 text-lg"></p>
+            <p class="text-slate-400 mb-8">Final Score: <span id="final-score" class="font-bold text-white">0</span></p>
+            <button id="restart-btn" class="btn">Play Again</button>
+        </div>
+    </div>
+
+    <!-- Mobile D-Pad (Visible only on small screens) -->
+    <div class="grid grid-cols-3 gap-2 mt-6 w-full max-w-[240px] sm:hidden">
+        <div></div>
+        <button id="up-btn" class="dpad-btn">▲</button>
+        <div></div>
+        <button id="left-btn" class="dpad-btn">◀</button>
+        <button id="down-btn" class="dpad-btn">▼</button>
+        <button id="right-btn" class="dpad-btn">▶</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // UI Elements
+        const bitElements = document.querySelectorAll('.bit-val');
+        const scoreEl = document.getElementById('score');
+        const startScreen = document.getElementById('start-screen');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const gameOverReasonEl = document.getElementById('game-over-reason');
+        const finalScoreEl = document.getElementById('final-score');
+        
+        // Game Constants
+        const GRID_SIZE = 20;
+        const CELL_SIZE = canvas.width / GRID_SIZE; // 30px
+        let SNAKE_SPEED = 5; // Moves per second
+
+        // Game State
+        let snake = [];
+        let inputDirection = { x: 0, y: 0 };
+        let currentDirection = { x: 0, y: 0 };
+        let lastRenderTime = 0;
+        let gameOver = false;
+        let gameStarted = false;
+        let score = 0;
+        let currentDecimalAnswer = 0;
+        let foods = []; // Array to hold correct and decoy targets
+
+        // Initialize Game
+        function initGame() {
+            snake = [
+                { x: 10, y: 10 },
+                { x: 10, y: 11 },
+                { x: 10, y: 12 }
+            ];
+            inputDirection = { x: 0, y: -1 }; // Start moving up
+            currentDirection = { x: 0, y: -1 };
+            score = 0;
+            SNAKE_SPEED = 5;
+            scoreEl.innerText = score;
+            gameOver = false;
+            generateNewQuestion();
+            startScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            window.requestAnimationFrame(main);
+        }
+
+        // Main Game Loop
+        function main(currentTime) {
+            if (gameOver) {
+                showGameOverScreen();
+                return;
+            }
+
+            window.requestAnimationFrame(main);
+            const secondsSinceLastRender = (currentTime - lastRenderTime) / 1000;
+            if (secondsSinceLastRender < 1 / SNAKE_SPEED) return;
+
+            lastRenderTime = currentTime;
+
+            update();
+            draw();
+        }
+
+        // Update Game State
+        function update() {
+            currentDirection = inputDirection;
+
+            // Calculate new head position
+            const newHead = {
+                x: snake[0].x + currentDirection.x,
+                y: snake[0].y + currentDirection.y
+            };
+
+            // Check wall collision
+            if (newHead.x < 0 || newHead.x >= GRID_SIZE || newHead.y < 0 || newHead.y >= GRID_SIZE) {
+                endGame("You hit the wall!");
+                return;
+            }
+
+            // Check self collision
+            if (snake.some(segment => segment.x === newHead.x && segment.y === newHead.y)) {
+                endGame("You bit yourself!");
+                return;
+            }
+
+            snake.unshift(newHead); // Add new head
+
+            // Check food collision
+            let ateFood = false;
+            for (let i = 0; i < foods.length; i++) {
+                if (newHead.x === foods[i].x && newHead.y === foods[i].y) {
+                    ateFood = true;
+                    if (foods[i].isCorrect) {
+                        // Correct Answer!
+                        score++;
+                        scoreEl.innerText = score;
+                        // Speed up slightly as game progresses
+                        if (score % 3 === 0) SNAKE_SPEED = Math.min(12, SNAKE_SPEED + 0.5);
+                        generateNewQuestion();
+                    } else {
+                        // Wrong Answer!
+                        const wrongValue = foods[i].value;
+                        const correctBinary = currentDecimalAnswer.toString(2).padStart(8, '0');
+                        endGame(`Incorrect! ${correctBinary} equals ${currentDecimalAnswer}, not ${wrongValue}.`);
+                        return;
+                    }
+                    break; // Exit loop since we found collision
+                }
+            }
+
+            if (!ateFood) {
+                snake.pop(); // Remove tail if we didn't eat
+            }
+        }
+
+        // Generate Math Question & Spawns
+        function generateNewQuestion() {
+            // Pick a random number between 0 and 255 (8-bit IPv4 octet limit)
+            currentDecimalAnswer = Math.floor(Math.random() * 256);
+            
+            // Convert to 8-bit binary string
+            const binaryString = currentDecimalAnswer.toString(2).padStart(8, '0');
+            const bits = binaryString.split('');
+            
+            // Update individual bit columns
+            bits.forEach((bit, i) => {
+                bitElements[i].innerText = bit;
+            });
+
+            spawnFoods();
+        }
+
+        // Spawn 1 correct and 2 decoy foods
+        function spawnFoods() {
+            foods = [];
+            
+            // 1. Spawn Correct Target
+            foods.push({
+                ...getRandomEmptyPosition(),
+                value: currentDecimalAnswer,
+                isCorrect: true
+            });
+
+            // 2. Spawn Decoys
+            let distractors = new Set();
+            while (distractors.size < 2) {
+                // Generate a distractor logic (e.g., off by a common bit, or random)
+                let dist = Math.floor(Math.random() * 256);
+                if (dist !== currentDecimalAnswer) {
+                    distractors.add(dist);
+                }
+            }
+
+            distractors.forEach(val => {
+                foods.push({
+                    ...getRandomEmptyPosition(),
+                    value: val,
+                    isCorrect: false
+                });
+            });
+        }
+
+        function getRandomEmptyPosition() {
+            let position;
+            while (position == null || isPositionOccupied(position)) {
+                position = {
+                    x: Math.floor(Math.random() * GRID_SIZE),
+                    y: Math.floor(Math.random() * GRID_SIZE)
+                };
+            }
+            return position;
+        }
+
+        function isPositionOccupied(pos) {
+            // Check snake
+            const inSnake = snake.some(segment => segment.x === pos.x && segment.y === pos.y);
+            // Check existing foods
+            const inFoods = foods.some(f => f.x === pos.x && f.y === pos.y);
+            return inSnake || inFoods;
+        }
+
+        function endGame(reason) {
+            gameOver = true;
+            gameOverReasonEl.innerText = reason;
+            finalScoreEl.innerText = score;
+        }
+
+        function showGameOverScreen() {
+            gameOverScreen.classList.remove('hidden');
+        }
+
+        // Rendering
+        function draw() {
+            // Clear canvas
+            ctx.fillStyle = '#1e293b'; // Tailwind slate-800
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw Grid Lines (optional, helps with visibility)
+            ctx.strokeStyle = '#334155'; // Tailwind slate-700
+            ctx.lineWidth = 1;
+            for(let i = 0; i <= GRID_SIZE; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * CELL_SIZE, 0);
+                ctx.lineTo(i * CELL_SIZE, canvas.height);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(0, i * CELL_SIZE);
+                ctx.lineTo(canvas.width, i * CELL_SIZE);
+                ctx.stroke();
+            }
+
+            // Draw Foods
+            foods.forEach(food => {
+                const cx = food.x * CELL_SIZE + CELL_SIZE / 2;
+                const cy = food.y * CELL_SIZE + CELL_SIZE / 2;
+                const radius = CELL_SIZE / 2 - 2;
+
+                // Target Background (Circle)
+                ctx.beginPath();
+                ctx.arc(cx, cy, radius, 0, 2 * Math.PI);
+                ctx.fillStyle = '#3b82f6'; // Tailwind blue-500
+                ctx.fill();
+                
+                // Outer ring
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#60a5fa'; // Tailwind blue-400
+                ctx.stroke();
+
+                // Text
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 14px "Fira Code", monospace';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(food.value.toString(), cx, cy);
+            });
+
+            // Draw Snake
+            snake.forEach((segment, index) => {
+                const x = segment.x * CELL_SIZE;
+                const y = segment.y * CELL_SIZE;
+
+                // Snake body background
+                ctx.fillStyle = index === 0 ? '#10b981' : '#34d399'; // Head emerald-500, Body emerald-400
+                
+                // Add slight padding so grid is visible between segments
+                const padding = 1;
+                ctx.fillRect(x + padding, y + padding, CELL_SIZE - (padding*2), CELL_SIZE - (padding*2));
+
+                // Add eyes to the head
+                if (index === 0) {
+                    ctx.fillStyle = '#022c22'; // Dark emerald
+                    let eyeOffsetX = CELL_SIZE * 0.25;
+                    let eyeOffsetY = CELL_SIZE * 0.25;
+                    let eyeSize = 4;
+
+                    // Position eyes based on direction
+                    if (currentDirection.x === 1) { // Right
+                        ctx.fillRect(x + CELL_SIZE - eyeOffsetX, y + eyeOffsetY, eyeSize, eyeSize);
+                        ctx.fillRect(x + CELL_SIZE - eyeOffsetX, y + CELL_SIZE - eyeOffsetY - eyeSize, eyeSize, eyeSize);
+                    } else if (currentDirection.x === -1) { // Left
+                        ctx.fillRect(x + eyeOffsetX - eyeSize, y + eyeOffsetY, eyeSize, eyeSize);
+                        ctx.fillRect(x + eyeOffsetX - eyeSize, y + CELL_SIZE - eyeOffsetY - eyeSize, eyeSize, eyeSize);
+                    } else if (currentDirection.y === -1) { // Up
+                        ctx.fillRect(x + eyeOffsetX, y + eyeOffsetY - eyeSize, eyeSize, eyeSize);
+                        ctx.fillRect(x + CELL_SIZE - eyeOffsetX - eyeSize, y + eyeOffsetY - eyeSize, eyeSize, eyeSize);
+                    } else if (currentDirection.y === 1) { // Down
+                        ctx.fillRect(x + eyeOffsetX, y + CELL_SIZE - eyeOffsetY, eyeSize, eyeSize);
+                        ctx.fillRect(x + CELL_SIZE - eyeOffsetX - eyeSize, y + CELL_SIZE - eyeOffsetY, eyeSize, eyeSize);
+                    }
+                }
+            });
+        }
+
+        // Input Handling
+        window.addEventListener('keydown', e => {
+            switch (e.key) {
+                case 'ArrowUp':
+                case 'w':
+                case 'W':
+                    if (currentDirection.y !== 0) break;
+                    inputDirection = { x: 0, y: -1 };
+                    e.preventDefault();
+                    break;
+                case 'ArrowDown':
+                case 's':
+                case 'S':
+                    if (currentDirection.y !== 0) break;
+                    inputDirection = { x: 0, y: 1 };
+                    e.preventDefault();
+                    break;
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                    if (currentDirection.x !== 0) break;
+                    inputDirection = { x: -1, y: 0 };
+                    e.preventDefault();
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                    if (currentDirection.x !== 0) break;
+                    inputDirection = { x: 1, y: 0 };
+                    e.preventDefault();
+                    break;
+            }
+        });
+
+        // Touch / Click Controls
+        const handleDirectionBtn = (x, y) => {
+            if (x !== 0 && currentDirection.x !== 0) return;
+            if (y !== 0 && currentDirection.y !== 0) return;
+            inputDirection = { x, y };
+        };
+
+        document.getElementById('up-btn').addEventListener('touchstart', (e) => { e.preventDefault(); handleDirectionBtn(0, -1); });
+        document.getElementById('down-btn').addEventListener('touchstart', (e) => { e.preventDefault(); handleDirectionBtn(0, 1); });
+        document.getElementById('left-btn').addEventListener('touchstart', (e) => { e.preventDefault(); handleDirectionBtn(-1, 0); });
+        document.getElementById('right-btn').addEventListener('touchstart', (e) => { e.preventDefault(); handleDirectionBtn(1, 0); });
+        
+        // Mouse fallback for UI buttons
+        document.getElementById('up-btn').addEventListener('mousedown', () => handleDirectionBtn(0, -1));
+        document.getElementById('down-btn').addEventListener('mousedown', () => handleDirectionBtn(0, 1));
+        document.getElementById('left-btn').addEventListener('mousedown', () => handleDirectionBtn(-1, 0));
+        document.getElementById('right-btn').addEventListener('mousedown', () => handleDirectionBtn(1, 0));
+
+        // Touch Swipe Handling for Canvas
+        let touchStartX = 0;
+        let touchStartY = 0;
+        canvas.addEventListener('touchstart', e => {
+            touchStartX = e.changedTouches[0].screenX;
+            touchStartY = e.changedTouches[0].screenY;
+            e.preventDefault();
+        }, {passive: false});
+
+        canvas.addEventListener('touchend', e => {
+            const touchEndX = e.changedTouches[0].screenX;
+            const touchEndY = e.changedTouches[0].screenY;
+            
+            const dx = touchEndX - touchStartX;
+            const dy = touchEndY - touchStartY;
+            
+            // Requires at least 30px swipe distance
+            if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 30) {
+                // Horizontal Swipe
+                if (dx > 0) handleDirectionBtn(1, 0); // Right
+                else handleDirectionBtn(-1, 0);       // Left
+            } else if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 30) {
+                // Vertical Swipe
+                if (dy > 0) handleDirectionBtn(0, 1); // Down
+                else handleDirectionBtn(0, -1);       // Up
+            }
+            e.preventDefault();
+        }, {passive: false});
+
+
+        // Start/Restart Event Listeners
+        document.getElementById('start-btn').addEventListener('click', () => {
+            gameStarted = true;
+            initGame();
+        });
+
+        document.getElementById('restart-btn').addEventListener('click', () => {
+            initGame();
+        });
+
+        // Initial Draw (Background only)
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    </script>
+</body>
+</html>
